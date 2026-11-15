@@ -2,6 +2,7 @@ package net.camacraft.giantletters;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -39,9 +40,12 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import net.minecraftforge.common.util.FakePlayer;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
 
 /**
  * One letter on a wall, floor or ceiling: a one-pixel plate against the face it hangs on, nothing to collide with,
@@ -152,6 +156,7 @@ public class LetterBlock extends FaceAttachedHorizontalDirectionalBlock implemen
         boolean glow = item instanceof GlowInkSacItem;
         boolean ink = item instanceof InkSacItem;
         if (dye == null && !glow) return InteractionResult.PASS;
+        if (!mayLookUpLetter(level, player)) return InteractionResult.PASS;
 
         List<BlockPos> letter = LetterGroups.square(level, pos);
         boolean changes = false;
@@ -180,6 +185,32 @@ public class LetterBlock extends FaceAttachedHorizontalDirectionalBlock implemen
         return InteractionResult.CONSUME;
     }
 
+    /** Server ticks between two clicks of one player that look their whole letter up, and how many are taken at once before that spacing holds. */
+    private static final int CLICK_SPACING_TICKS = 2, CLICK_BURST = 4;
+    /** {@code -Dgiantletters.clickLimit=false} takes every click, as before 0.1.6 (the pack harness clicks many times in one tick). */
+    private static final boolean CLICK_LIMIT = !"false".equals(System.getProperty("giantletters.clickLimit"));
+    /** Server: the server tick each player's next such click is due by that spacing; weak, so a player who left is forgotten. */
+    private static final Map<Player, Integer> CLICK_MARKS = new WeakHashMap<>();
+
+    /**
+     * Whether this click may look up the whole letter it hit, which walks the letter's region ({@link LetterGroups},
+     * up to {@value LetterGroups#CELL_BUDGET} blocks). The server took such clicks as fast as a client sent them,
+     * each one a walk over every plate of a region of a few thousand. A player holding the button clicks every four
+     * ticks, once for each hand at most; a click over the limit does nothing. Machines' players ({@link FakePlayer})
+     * send no packets and are not counted, nor is the client's own side of a click.
+     */
+    private static boolean mayLookUpLetter(Level level, Player player) {
+        if (!CLICK_LIMIT || level.isClientSide || player instanceof FakePlayer) return true;
+        MinecraftServer server = level.getServer();
+        if (server == null) return true;
+        int now = server.getTickCount();
+        // each click taken moves the player's mark on by the spacing; a mark too far ahead of now is a spent burst
+        int mark = Math.max(CLICK_MARKS.getOrDefault(player, now), now);
+        if (mark - now > CLICK_SPACING_TICKS * (CLICK_BURST - 1)) return false;
+        CLICK_MARKS.put(player, mark + CLICK_SPACING_TICKS);
+        return true;
+    }
+
     /** The most a letter shifts each way, in sixteenths of a block per block of its size. */
     private static final int MAX_SHIFT = 8;
 
@@ -197,6 +228,7 @@ public class LetterBlock extends FaceAttachedHorizontalDirectionalBlock implemen
         int dy = v < 1.0 / 3 ? -1 : v > 2.0 / 3 ? 1 : 0;
         boolean centre = player.isShiftKeyDown();
         if (!centre && dx == 0 && dy == 0) return InteractionResult.PASS;
+        if (!mayLookUpLetter(level, player)) return InteractionResult.PASS;
         List<BlockPos> letter = LetterGroups.square(level, pos);
         int size = Math.max(1, (int) Math.round(Math.sqrt(letter.size())));
         int step = size, max = MAX_SHIFT * size;

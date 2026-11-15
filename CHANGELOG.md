@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.1.6 (2026-11-11)
+
+- A click that dyes, inks or shifts a letter looks its whole letter up, a walk over every joined plate of the same
+  character (up to 4096). The server took such clicks as fast as a client sent them; from one player it now takes one
+  every two ticks, four at once (holding the button clicks every four ticks), and a click over that does nothing.
+  Machines' players are not limited.
+- That walk stops where the loaded world ends: on the server it read blocks in chunks that weren't loaded, which loaded
+  them on the spot.
+- A letter whose saved character is not a real code point (a block entity tag written by hand, with a command or by a
+  creative player's item) shows its block's own letter. It threw when the letter was broken or drawn, on the server and
+  on every client that saw it.
+
 ## 0.1.4 (2026-10-27)
 
 - Floor and ceiling letters read the way the placer was looking: the block stores that direction (as a button does),

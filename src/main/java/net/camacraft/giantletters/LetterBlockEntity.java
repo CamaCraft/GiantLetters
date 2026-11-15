@@ -176,7 +176,11 @@ public class LetterBlockEntity extends BlockEntity implements Nameable {
         offsetX = tag.getInt("OffsetX");
         offsetY = tag.getInt("OffsetY");
         int before = character;
-        character = tag.contains("Char") ? tag.getInt("Char") : 0;
+        int saved = tag.contains("Char") ? tag.getInt("Char") : 0;
+        // Only a real code point is kept; anything else is the block's own letter. The tag can be written by hand (a
+        // command, a creative player's item), and a number that is no character threw when the letter was named or
+        // drawn: on the server when it was broken, and on every client that saw it.
+        character = Character.isValidCodePoint(saved) ? saved : 0;
         if (level != null && level.isClientSide) {
             LetterLightColors.publish(this);
             // another character joins another region

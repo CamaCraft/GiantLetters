@@ -3,6 +3,7 @@ package net.camacraft.giantletters;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.FaceAttachedHorizontalDirectionalBlock;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -159,6 +160,10 @@ public final class LetterGroups {
                 long k = key(ni, nj);
                 if (region.cells.containsKey(k)) continue;
                 BlockPos p = origin.relative(frame.right(), ni).relative(frame.up(), nj);
+                // The region ends where the loaded world does. On the server a read of a block in a chunk that
+                // isn't loaded loads the chunk, there and then: a click on a letter at the edge of what is loaded
+                // read its way into the chunks beyond, one after another.
+                if (level instanceof Level world && !world.isLoaded(p)) continue;
                 if (!joins(level, state, character, p, level.getBlockState(p))) continue;
                 if (region.cells.size() >= CELL_BUDGET) {
                     region.overBudget = true;
