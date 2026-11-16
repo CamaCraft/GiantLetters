@@ -7,6 +7,9 @@ and it reads the way you placed it; put the same letter in a square and the squa
 are drawn with the game's own font, so they look like sign text and follow a font resource pack the way sign text
 does.
 
+**Requires:** Minecraft 1.20.1, Forge 47+, on the server and every client. No other mod. **Optional:** Colorful Lighting
+(a glowing letter's light takes its dye's colour). GPL-3.0.
+
 ## In the game
 
 - **Getting letters.** Put paper in a stonecutter: every letter is there. Any letter goes back in and becomes any
@@ -19,7 +22,7 @@ does.
   you), a floor (its top points away from you, you read it looking down) or a ceiling (its top points toward you).
   Nothing collides with it, it can be waterlogged, and it pops off as an item when the block behind it goes.
 - **Bigger letters.** Letters of the same kind that touch along their surface join, and the group is cut into
-  squares: a 3x3 of `A` is one big A, a 9x9 a huge one, up to 32 across. Two squares side by side stay two letters
+  squares: a 3x3 of `A` is one big A, a 9x9 a huge one, up to 32 across by default (`letters.maxLetterSize`). Two squares side by side stay two letters
   (the two L's of a 3x3 HELLO). A letter placed while sneaking never joins, like a sneak-placed chest.
 - **Colour and glow.** A letter is white until dyed. Right-click with a dye and the whole letter takes the colour,
   one dye however big it is. Glow ink makes it glow (full bright, with the dark outline sign text gets) and give
@@ -40,7 +43,7 @@ does.
 | Key | Default | What |
 |---|---|---|
 | `letters.glowLightLevel` | 7 | The light a glow-inked letter gives, 0 to 15. 0 gives none, as a glowing sign gives none. |
-| `letters.maxLetterSize` | 32 | The biggest square that becomes one letter, in blocks across. |
+| `letters.maxLetterSize` | 32 | The biggest square that becomes one letter, in blocks across (2 to 64). |
 
 ## How it draws
 
