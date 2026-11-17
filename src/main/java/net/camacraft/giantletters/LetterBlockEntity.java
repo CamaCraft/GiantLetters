@@ -27,6 +27,8 @@ public class LetterBlockEntity extends BlockEntity implements Nameable {
     private int character;
     /** How far the glyph is shifted along the face, in sixteenths of a block, right and up (a click on the letter's side). */
     private int offsetX, offsetY;
+    /** The glow ink's step (0.1.7: 1 to {@link LetterGlow#TOP}), or 0 when not recorded: a glowing letter then glows at the top. */
+    private int glow;
 
     // client: the cached square and the cell's place in it
     private SquareCut.Tile tile = SquareCut.Tile.SINGLE;
@@ -91,6 +93,35 @@ public class LetterBlockEntity extends BlockEntity implements Nameable {
         }
     }
 
+    /**
+     * How brightly this letter glows: 0 when its block doesn't glow, else its step. A glowing block whose step is still
+     * 0 is a client's letter between its first glow ink's two updates (the state comes first): step 1.
+     */
+    public int glowStep() {
+        BlockState state = getBlockState();
+        if (!(state.getBlock() instanceof LetterBlock) || !state.getValue(LetterBlock.GLOWING)) return 0;
+        return glow > 0 ? glow : 1;
+    }
+
+    /**
+     * Sets the step the glow ink gave (0 for none) ahead of the block's {@code glowing} state, which the caller sets
+     * when it changes; a letter that keeps glowing at another step is relit here, since no block state changes.
+     */
+    public void setGlowStep(int step) {
+        step = Math.max(0, Math.min(LetterGlow.TOP, step));
+        if (glow == step) return;
+        int lightBefore = LetterGlow.light(glowStep());
+        glow = step;
+        if (level == null) return;
+        LetterGlow.put(level, worldPosition, step);
+        setChanged();
+        if (!level.isClientSide) {
+            boolean stillGlowing = getBlockState().getValue(LetterBlock.GLOWING) && step > 0;
+            if (stillGlowing && LetterGlow.light(step) != lightBefore) level.getLightEngine().checkBlock(worldPosition);
+            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+        }
+    }
+
     // ---- Nameable: a custom character is the letter's name, so the dropped item keeps it ----
 
     @Override
@@ -143,7 +174,14 @@ public class LetterBlockEntity extends BlockEntity implements Nameable {
     @Override
     public void onLoad() {
         super.onLoad();
+        if (level != null) LetterGlow.put(level, worldPosition, glow);
         if (level != null && level.isClientSide) {
+            // a light engine that lit the chunk before this block entity loaded took the top step: relight a dimmer one
+            int step = glowStep();
+            if (step > 0 && step < LetterGlow.TOP) {
+                level.getLightEngine().checkBlock(worldPosition);
+                LetterLightColors.relight(this);
+            }
             LetterGroups.invalidateAround(level, worldPosition, getBlockState());
             LetterLightColors.publish(this);
             LetterMeshes.add(this);
@@ -153,6 +191,7 @@ public class LetterBlockEntity extends BlockEntity implements Nameable {
     @Override
     public void setRemoved() {
         super.setRemoved();
+        if (level != null) LetterGlow.forget(level, worldPosition);
         if (level != null && level.isClientSide) {
             LetterGroups.invalidateAround(level, worldPosition, getBlockState());
             LetterLightColors.forget(this);
@@ -167,6 +206,7 @@ public class LetterBlockEntity extends BlockEntity implements Nameable {
         if (character != 0) tag.putInt("Char", character);
         if (offsetX != 0) tag.putInt("OffsetX", offsetX);
         if (offsetY != 0) tag.putInt("OffsetY", offsetY);
+        if (glow != 0) tag.putInt("Glow", glow);
     }
 
     @Override
@@ -181,7 +221,19 @@ public class LetterBlockEntity extends BlockEntity implements Nameable {
         // command, a creative player's item), and a number that is no character threw when the letter was named or
         // drawn: on the server when it was broken, and on every client that saw it.
         character = Character.isValidCodePoint(saved) ? saved : 0;
+        int glowBefore = glow;
+        int savedGlow = tag.getInt("Glow");
+        glow = savedGlow >= 1 && savedGlow <= LetterGlow.TOP ? savedGlow : 0;
+        // a letter that glowed before steps existed (or a hand-written step outside them) glows at the top
+        BlockState state = getBlockState();
+        if (glow == 0 && state.getBlock() instanceof LetterBlock && state.getValue(LetterBlock.GLOWING)) glow = LetterGlow.TOP;
+        if (level != null) LetterGlow.put(level, worldPosition, glow);
         if (level != null && level.isClientSide) {
+            if (glowBefore != glow && getBlockState().getValue(LetterBlock.GLOWING)) {
+                // the server relights and sends the light; relit here too, so the letter brightens with its new look
+                level.getLightEngine().checkBlock(worldPosition);
+                LetterLightColors.relight(this);
+            }
             LetterLightColors.publish(this);
             // another character joins another region
             if (before != character) LetterGroups.invalidateAround(level, worldPosition, getBlockState());

@@ -47,6 +47,12 @@ minecraft {
             args '--nogui'
         }
 
+        gameTestServer {
+            property 'forge.enabledGameTestNamespaces', mod_id
+            // its own folder, so a test run never touches a manual runServer world
+            workingDirectory project.file('run-gametest')
+        }
+
         data {
             workingDirectory project.file('run-data')
             args '--mod', mod_id, '--all', '--output', file('src/generated/resources/'), '--existing', file('src/main/resources/')

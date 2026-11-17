@@ -94,6 +94,12 @@ public final class LetterLightColors {
         }
     }
 
+    /** A glowing letter's light changed strength (its glow step, 0.1.7), which no block state shows Colorful Lighting. */
+    public static void relight(LetterBlockEntity be) {
+        if (!active || be.getLevel() == null) return;
+        notify(be.getLevel(), be.getBlockPos());
+    }
+
     /** A client letter block entity going away. */
     public static void forget(LetterBlockEntity be) {
         if (!active || be.getLevel() == null) return;

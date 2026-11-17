@@ -41,6 +41,8 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.minecraftforge.common.util.FakePlayer;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraftforge.eventbus.api.Event;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -52,7 +54,8 @@ import java.util.WeakHashMap;
  * the glyph drawn by {@code client.LetterRenderer}. {@code FACE} and {@code FACING} say which way it reads
  * ({@link LetterFrame}); {@code single} (placed while sneaking) keeps it out of any bigger letter, as a sneak-placed
  * chest stays single; {@code glowing} is the glow ink, a block state so a glowing letter can give light.
- * The colour lives in the block entity. Dye, glow ink and an ink sac work as on a sign, on the whole letter.
+ * The colour and the glow's step ({@link LetterGlow}) live in the block entity. Dye, glow ink and an ink sac work as
+ * on a sign, on the whole letter.
  */
 public class LetterBlock extends FaceAttachedHorizontalDirectionalBlock implements EntityBlock, SimpleWaterloggedBlock {
     public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
@@ -113,10 +116,25 @@ public class LetterBlock extends FaceAttachedHorizontalDirectionalBlock implemen
         return super.updateShape(state, direction, neighborState, level, pos, neighborPos);
     }
 
-    /** A glowing letter gives the configured light ({@link Config#glowLightLevel()}), every block of a big one. */
+    /**
+     * A glowing letter gives the configured light ({@link Config#glowLightLevel()}) at its top step and less below it
+     * ({@link LetterGlow#light}), every block of a big one. The step is read from {@link LetterGlow}'s map, since the
+     * light engine asks on its own thread.
+     */
     @Override
     public int getLightEmission(BlockState state, BlockGetter level, BlockPos pos) {
-        return state.getValue(GLOWING) ? Config.glowLightLevel() : 0;
+        return state.getValue(GLOWING) ? LetterGlow.light(LetterGlow.stepAt(level, pos, state)) : 0;
+    }
+
+    /**
+     * Sneaking with an ink sac on a letter steps its glow down (0.1.7). The game skips a block's own use while its
+     * player sneaks with an item in hand, so the use is let through here for that one case.
+     */
+    public static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
+        if (!event.getEntity().isSecondaryUseActive()) return;
+        if (!(event.getItemStack().getItem() instanceof InkSacItem)) return;
+        if (!(event.getLevel().getBlockState(event.getPos()).getBlock() instanceof LetterBlock)) return;
+        event.setUseBlock(Event.Result.ALLOW);
     }
 
     @Nullable
@@ -143,8 +161,9 @@ public class LetterBlock extends FaceAttachedHorizontalDirectionalBlock implemen
 
     /**
      * The sign rules, on the whole letter this block is part of: a dye colours it (one dye, however big the letter),
-     * glow ink makes it glow, an ink sac makes it black and takes the glow away. Nothing happens, and nothing is
-     * used up, when the letter already is as asked.
+     * glow ink makes it glow one step brighter (0.1.7: {@link LetterGlow#TOP} steps, one ink each), an ink sac makes
+     * it black and takes the glow away, and an ink sac while sneaking steps the glow down one and keeps the colour.
+     * Nothing happens, and nothing is used up, when the letter already is as asked.
      */
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
@@ -152,29 +171,38 @@ public class LetterBlock extends FaceAttachedHorizontalDirectionalBlock implemen
         if (!player.getAbilities().mayBuild) return InteractionResult.PASS;
         if (stack.isEmpty()) return hand == InteractionHand.MAIN_HAND ? shift(state, level, pos, player, hit) : InteractionResult.PASS;
         Item item = stack.getItem();
-        DyeColor dye = item instanceof DyeItem d ? d.getDyeColor() : item instanceof InkSacItem ? DyeColor.BLACK : null;
         boolean glow = item instanceof GlowInkSacItem;
         boolean ink = item instanceof InkSacItem;
-        if (dye == null && !glow) return InteractionResult.PASS;
+        boolean dimmer = ink && player.isSecondaryUseActive();
+        DyeColor dye = item instanceof DyeItem d ? d.getDyeColor() : ink && !dimmer ? DyeColor.BLACK : null;
+        if (dye == null && !glow && !dimmer) return InteractionResult.PASS;
         if (!mayLookUpLetter(level, player)) return InteractionResult.PASS;
 
         List<BlockPos> letter = LetterGroups.square(level, pos);
+        // the letter's step is its brightest block's: a letter grown from glowing and plain blocks evens out at one step
+        int current = 0;
+        for (BlockPos p : letter) {
+            if (level.getBlockEntity(p) instanceof LetterBlockEntity be) current = Math.max(current, be.glowStep());
+        }
+        // the step every block of the letter is to have, or -1 to leave each as it is (a dye)
+        int target = glow ? Math.min(LetterGlow.TOP, current + 1) : dimmer ? Math.max(0, current - 1) : ink ? 0 : -1;
         boolean changes = false;
         for (BlockPos p : letter) {
-            BlockState s = level.getBlockState(p);
-            if (!(s.getBlock() instanceof LetterBlock)) continue;
-            if (dye != null && level.getBlockEntity(p) instanceof LetterBlockEntity be && be.color() != dye) changes = true;
-            boolean wantGlow = glow || (s.getValue(GLOWING) && !ink);
-            if (s.getValue(GLOWING) != wantGlow) changes = true;
+            if (!(level.getBlockEntity(p) instanceof LetterBlockEntity be)) continue;
+            if (dye != null && be.color() != dye) changes = true;
+            if (target >= 0 && be.glowStep() != target) changes = true;
         }
         if (!changes) return InteractionResult.PASS;
         if (level.isClientSide) return InteractionResult.SUCCESS;
 
         for (BlockPos p : letter) {
             BlockState s = level.getBlockState(p);
-            if (!(s.getBlock() instanceof LetterBlock)) continue;
-            if (dye != null && level.getBlockEntity(p) instanceof LetterBlockEntity be) be.setColor(dye);
-            boolean wantGlow = glow || (s.getValue(GLOWING) && !ink);
+            if (!(s.getBlock() instanceof LetterBlock) || !(level.getBlockEntity(p) instanceof LetterBlockEntity be)) continue;
+            if (dye != null) be.setColor(dye);
+            if (target < 0) continue;
+            // the step first, so the light engine reads it when the block's glowing state changes
+            be.setGlowStep(target);
+            boolean wantGlow = target > 0;
             if (s.getValue(GLOWING) != wantGlow) level.setBlock(p, s.setValue(GLOWING, wantGlow), Block.UPDATE_ALL);
         }
         SoundEvent sound = glow ? SoundEvents.GLOW_INK_SAC_USE : ink ? SoundEvents.INK_SAC_USE : SoundEvents.DYE_USE;

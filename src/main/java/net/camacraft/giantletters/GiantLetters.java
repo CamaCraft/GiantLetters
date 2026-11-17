@@ -5,6 +5,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.ModLoadingContext;
 import net.minecraftforge.fml.common.Mod;
@@ -46,5 +47,7 @@ public final class GiantLetters {
         Letters.register(bus);
         TABS.register(bus);
         ModLoadingContext.get().registerConfig(ModConfig.Type.SERVER, Config.SPEC);
+        // sneaking with an ink sac steps a letter's glow down (0.1.7)
+        MinecraftForge.EVENT_BUS.addListener(LetterBlock::onRightClickBlock);
     }
 }

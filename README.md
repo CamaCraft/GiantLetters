@@ -25,10 +25,12 @@ does.
   squares: a 3x3 of `A` is one big A, a 9x9 a huge one, up to 32 across by default (`letters.maxLetterSize`). Two squares side by side stay two letters
   (the two L's of a 3x3 HELLO). A letter placed while sneaking never joins, like a sneak-placed chest.
 - **Colour and glow.** A letter is white until dyed. Right-click with a dye and the whole letter takes the colour,
-  one dye however big it is. Glow ink makes it glow (full bright, with the dark outline sign text gets) and give
-  light; an ink sac makes it black and takes the glow away. Nothing is used up when the letter already is as asked.
-  Colour and glow are lost when a letter is broken, as a sign's are. With Colorful Lighting, a glowing letter's
-  light has its dye's colour (a white letter's stays plain).
+  one dye however big it is. Glow ink makes it glow, one step brighter for each ink: the first glows dimly, and the
+  fourth is the full glow of sign text (full bright, with the dark outline signs get), after which it takes no more.
+  Each step gives more light, up to `letters.glowLightLevel` at the top. Sneak and right-click with an ink sac to step
+  the glow down one, keeping the colour; a plain ink sac makes the letter black and takes the glow away, as on a sign.
+  Nothing is used up when the letter already is as asked. Colour and glow are lost when a letter is broken, as a
+  sign's are. With Colorful Lighting, a glowing letter's light has its dye's colour (a white letter's stays plain).
 - **Spacing.** Letters sit centred in their block, so a word is set like a monospace font. To close a gap or nudge a
   letter, right-click it with an empty hand: it moves one pixel toward the side of the face you clicked (the face is
   a 3x3 of zones like a chiseled bookshelf's slots: left, right, top, bottom, a corner for both). Sneak and right-click
@@ -42,7 +44,7 @@ does.
 
 | Key | Default | What |
 |---|---|---|
-| `letters.glowLightLevel` | 7 | The light a glow-inked letter gives, 0 to 15. 0 gives none, as a glowing sign gives none. |
+| `letters.glowLightLevel` | 7 | The light a letter gives at the top glow step, 0 to 15 (0: none, as a glowing sign gives none). The steps below give a share of it, rounded up: 2, 4, 6 and 7 at the default. |
 | `letters.maxLetterSize` | 32 | The biggest square that becomes one letter, in blocks across (2 to 64). |
 
 ## How it draws

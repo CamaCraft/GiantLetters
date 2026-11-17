@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.1.7 (2026-11-16)
+
+- Glow ink brightens a letter in steps: each ink makes it glow one step brighter, from a dim first step to the full
+  glow of sign text at the fourth (full bright, with the dark outline), and a letter at the top takes no more ink.
+  Each step gives more light, up to `letters.glowLightLevel` at the top (2, 4, 6 and 7 at the default). With Colorful
+  Lighting the light keeps the letter's colour at every step.
+- The steps below the top draw the letter at 40, 60 and 80 percent of its full glow, as bright on a dark night as in a
+  lit room. Where the world already lights a letter more brightly (by day, beside a lamp) it is drawn by the world's
+  light, so a glowing letter is never darker than an unglowing one.
+- Sneaking with an ink sac steps a letter's glow down one and keeps its colour; a plain ink sac still makes it black and
+  takes the glow away, as on a sign.
+- The step is kept in the letter's block entity, so the blocks have no more states than before. A letter that glowed in
+  an earlier version glows at the top step.
+
 ## 0.1.6 (2026-11-11)
 
 - A click that dyes, inks or shifts a letter looks its whole letter up, a walk over every joined plate of the same

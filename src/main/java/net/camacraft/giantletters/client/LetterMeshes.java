@@ -78,8 +78,12 @@ public final class LetterMeshes {
     private static final class Section {
         final int x0, y0, z0;
         final Map<BlockPos, LetterBlockEntity> letters = new HashMap<>();
-        /** The light each block was built with, and whether with the glow outline (the sign rule's distance). */
-        final Map<BlockPos, Integer> builtLight = new HashMap<>();
+        /**
+         * The light and colour each block was built with (one key: a glow step's look flips between the world's light
+         * with the full colour and full bright with a share of it), and whether with the glow outline (the sign rule's
+         * distance).
+         */
+        final Map<BlockPos, Long> builtLight = new HashMap<>();
         final Map<BlockPos, Boolean> builtOutline = new HashMap<>();
         final Map<RenderType, VertexBuffer> buffers = new LinkedHashMap<>();
         /** What the meshes cover, in the world; empty sections have none. */
@@ -225,14 +229,17 @@ public final class LetterMeshes {
                 return;
             }
             BlockState state = be.getBlockState();
-            boolean glowing = state.getBlock() instanceof LetterBlock && state.getValue(LetterBlock.GLOWING);
-            int light = glowing ? LightTexture.FULL_BRIGHT : LevelRenderer.getLightColor(level, e.getKey());
-            Integer built = section.builtLight.get(e.getKey());
-            if (built == null || built != light) {
+            if (!(state.getBlock() instanceof LetterBlock)) {
                 section.dirty = true;
                 return;
             }
-            boolean outline = glowing && outlineVisible(be, cam);
+            LetterRenderer.Look look = LetterRenderer.look(be, LevelRenderer.getLightColor(level, e.getKey()));
+            Long built = section.builtLight.get(e.getKey());
+            if (built == null || built != key(look)) {
+                section.dirty = true;
+                return;
+            }
+            boolean outline = look.outline() && outlineVisible(be, cam);
             Boolean builtOutline = section.builtOutline.get(e.getKey());
             if (builtOutline == null || builtOutline != outline) {
                 section.dirty = true;
@@ -242,6 +249,11 @@ public final class LetterMeshes {
     }
 
     /** The sign rule, scaled by the letter's size: the outline shows within 16 blocks of a one-block letter. */
+    /** A look's light and colour as one key, to tell when a built block's look changed. */
+    private static long key(LetterRenderer.Look look) {
+        return ((long) look.light() << 32) | (look.rgb() & 0xFFFFFFFFL);
+    }
+
     static boolean outlineVisible(LetterBlockEntity be, Vec3 cam) {
         double reach = 16.0 * be.tile().size();
         return cam.distanceToSqr(Vec3.atCenterOf(be.getBlockPos())) < reach * reach;
@@ -271,15 +283,15 @@ public final class LetterMeshes {
             }
             FontGlyphs.Glyph glyph = metrics.glyph(be.character());
             SquareCut.Tile tile = be.tile();
-            boolean glowing = state.getValue(LetterBlock.GLOWING);
-            boolean outline = glowing && outlineVisible(be, cam);
-            int light = glowing ? LightTexture.FULL_BRIGHT : LevelRenderer.getLightColor(level, pos);
-            section.builtLight.put(pos, light);
+            LetterRenderer.Look look = LetterRenderer.look(be, LevelRenderer.getLightColor(level, pos));
+            boolean outline = look.outline() && outlineVisible(be, cam);
+            int light = look.light();
+            section.builtLight.put(pos, key(look));
             section.builtOutline.put(pos, outline);
             if (glyph == null) continue;
             pose.pushPose();
             pose.translate(pos.getX() - section.x0, pos.getY() - section.y0, pos.getZ() - section.z0);
-            GlyphQuads.drawTile(pose, source, metrics, glyph, tile, LetterFrame.of(state), LetterRenderer.DEPTH, be.color().getTextColor(),
+            GlyphQuads.drawTile(pose, source, metrics, glyph, tile, LetterFrame.of(state), LetterRenderer.DEPTH, look.rgb(),
                     outline, light, be.offsetX(), be.offsetY());
             pose.popPose();
         }
