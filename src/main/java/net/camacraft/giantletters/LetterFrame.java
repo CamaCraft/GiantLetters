@@ -36,9 +36,20 @@ public record LetterFrame(Direction right, Direction up, Direction normal) {
         PLATES.put(Direction.DOWN, Shapes.box(0, 15 / 16.0, 0, 1, 1, 1));
     }
 
+    /** Every frame there is, by attach face and facing: {@link #of} is asked per letter by the renderers and allocates nothing. */
+    private static final LetterFrame[][] FRAMES = new LetterFrame[AttachFace.values().length][4];
+
+    static {
+        for (AttachFace face : AttachFace.values()) {
+            for (Direction facing : Direction.Plane.HORIZONTAL) FRAMES[face.ordinal()][facing.get2DDataValue()] = make(face, facing);
+        }
+    }
+
     public static LetterFrame of(BlockState state) {
-        Direction facing = state.getValue(HorizontalDirectionalBlock.FACING);
-        AttachFace face = state.getValue(FaceAttachedHorizontalDirectionalBlock.FACE);
+        return FRAMES[state.getValue(FaceAttachedHorizontalDirectionalBlock.FACE).ordinal()][state.getValue(HorizontalDirectionalBlock.FACING).get2DDataValue()];
+    }
+
+    private static LetterFrame make(AttachFace face, Direction facing) {
         return switch (face) {
             case WALL -> new LetterFrame(facing.getCounterClockWise(), Direction.UP, facing);
             // a player looking FACING: their right is its clockwise turn (right x up = the normal, toward them)

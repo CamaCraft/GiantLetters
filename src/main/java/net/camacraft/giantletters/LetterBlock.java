@@ -244,21 +244,28 @@ public class LetterBlock extends FaceAttachedHorizontalDirectionalBlock implemen
 
     /**
      * An empty hand shifts the letter toward the side of its face that was clicked (a chiseled bookshelf picks its slot
-     * the same way): the face is a 3x3 of zones, the outer ones move the whole letter one pixel that way (a corner both
-     * ways; the middle does nothing), and a sneaking click puts it back in the centre. A big letter moves by its own
-     * pixels and up to half of its blocks each way, so a letter can be slid into its neighbour's space to close a gap.
+     * the same way): the letter's whole face is a 3x3 of zones, the outer ones move the whole letter one pixel that way
+     * (a corner both ways; the middle does nothing), and a sneaking click puts it back in the centre. A big letter moves
+     * by its own pixels and up to half of its blocks each way, so a letter can be slid into its neighbour's space to
+     * close a gap. Since 0.1.8 the zones are thirds of the whole letter, not of each block's face: on a 3x3 letter the
+     * middle-left block shifts it left wherever it is clicked, the top-right block up and right, the middle block not at
+     * all (before, every block of a big letter had nine tiny zones of its own). A one-block letter is as before.
      */
     private InteractionResult shift(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         LetterFrame frame = LetterFrame.of(state);
         Vec3 local = hit.getLocation().subtract(Vec3.atLowerCornerOf(pos));
-        double u = frame.across(local), v = frame.upward(local);
-        int dx = u < 1.0 / 3 ? -1 : u > 2.0 / 3 ? 1 : 0;
-        int dy = v < 1.0 / 3 ? -1 : v > 2.0 / 3 ? 1 : 0;
+        double u = Mth.clamp(frame.across(local), 0.0, 1.0), v = Mth.clamp(frame.upward(local), 0.0, 1.0);
         boolean centre = player.isShiftKeyDown();
-        if (!centre && dx == 0 && dy == 0) return InteractionResult.PASS;
+        // a letter made single stands alone: its zones are its own face's, known before anything is looked up
+        if (!centre && state.getValue(SINGLE) && zone(u) == 0 && zone(v) == 0) return InteractionResult.PASS;
         if (!mayLookUpLetter(level, player)) return InteractionResult.PASS;
-        List<BlockPos> letter = LetterGroups.square(level, pos);
-        int size = Math.max(1, (int) Math.round(Math.sqrt(letter.size())));
+        Map<BlockPos, SquareCut.Tile> tiles = LetterGroups.tiles(level, pos);
+        SquareCut.Tile mine = tiles.getOrDefault(pos, SquareCut.Tile.SINGLE);
+        int size = Math.max(1, mine.size());
+        // where the click lies on the whole letter's face, 0 to 1 along its right and up
+        int dx = zone((mine.column() + u) / size), dy = zone((mine.row() + v) / size);
+        if (!centre && dx == 0 && dy == 0) return InteractionResult.PASS;
+        List<BlockPos> letter = LetterGroups.square(level, pos, tiles);
         int step = size, max = MAX_SHIFT * size;
         boolean changes = false;
         for (BlockPos p : letter) {
@@ -276,5 +283,10 @@ public class LetterBlock extends FaceAttachedHorizontalDirectionalBlock implemen
         level.playSound(null, pos, SoundEvents.ITEM_FRAME_ROTATE_ITEM, SoundSource.BLOCKS, 1.0F, 1.0F);
         level.gameEvent(GameEvent.BLOCK_CHANGE, pos, GameEvent.Context.of(player, state));
         return InteractionResult.CONSUME;
+    }
+
+    /** Which third of the face a point 0 to 1 across it lies in: -1, 0 or 1. */
+    private static int zone(double t) {
+        return t < 1.0 / 3 ? -1 : t > 2.0 / 3 ? 1 : 0;
     }
 }

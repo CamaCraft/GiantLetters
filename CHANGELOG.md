@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.1.8 (2026-11-27)
+
+- Letters are lit as smoothly as the wall they hang on. Each block of a letter gave its whole piece of the glyph one
+  light, so a big letter in light that fades along a wall (a lamp to one side, a dyed portal's glow with Colorful
+  Lighting) showed a step at every block edge. Now the light at each corner of a block's face is the mean of the four
+  blocks round that corner, as the game's smooth lighting works it out for the wall, and the glyph takes it by where it
+  lies on the face, with the game's own lighting and with Colorful Lighting's coloured light alike. Glowing letters
+  stay full bright. With Smooth Lighting off in the video settings letters are lit one light per block as before, and
+  `-Dgiantletters.smoothLight=false` keeps them that way.
+- On a letter of several blocks, the empty-hand click zones that shift it span the whole letter's face. Each block of a
+  big letter had nine tiny zones of its own, repeated on every block, so it was hard to tell where to click. Now the
+  click is placed on the whole letter and its thirds are the zones: on a 3x3 letter the middle-left block shifts it
+  left wherever it is clicked, the top-right block up and right, the middle block does nothing; a 2x2 letter is split
+  in thirds of its own size the same way. Sneaking puts the letter back in the centre and the whole letter still moves
+  as one; a one-block letter's zones are as before, and dyes and inks are unchanged.
+- The smooth light and the letters' frames are worked out without making new objects each time, so a letter costs no
+  more to draw than before.
+
 ## 0.1.7 (2026-11-16)
 
 - Glow ink brightens a letter in steps: each ink makes it glow one step brighter, from a dim first step to the full

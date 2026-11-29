@@ -71,7 +71,11 @@ public final class LetterGroups {
 
     /** The blocks of the one letter (square) the letter block at {@code pos} is part of; just {@code pos} when it stands alone. */
     public static List<BlockPos> square(BlockGetter level, BlockPos pos) {
-        Map<BlockPos, SquareCut.Tile> tiles = tiles(level, pos);
+        return square(level, pos, tiles(level, pos));
+    }
+
+    /** As {@link #square(BlockGetter, BlockPos)}, from the region's tiles already worked out ({@link #tiles}). */
+    public static List<BlockPos> square(BlockGetter level, BlockPos pos, Map<BlockPos, SquareCut.Tile> tiles) {
         SquareCut.Tile mine = tiles.get(pos);
         List<BlockPos> out = new ArrayList<>();
         if (mine == null) {

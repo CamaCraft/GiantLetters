@@ -44,12 +44,17 @@ public final class LetterRenderer implements BlockEntityRenderer<LetterBlockEnti
         SquareCut.Tile tile = be.tile();
         Look look = look(be, light);
         boolean outline = look.outline() && outlineVisible(be, tile.size());
-        GlyphQuads.drawTile(pose, buffers, metrics, glyph, tile, LetterFrame.of(state), DEPTH, look.rgb(),
-                outline, look.light(), be.offsetX(), be.offsetY());
+        LetterFrame frame = LetterFrame.of(state);
+        int[] corners = look.world() ? LetterLight.cornersNow(be.getLevel(), be.getBlockPos(), frame) : null;
+        GlyphQuads.drawTile(pose, buffers, metrics, glyph, tile, frame, DEPTH, look.rgb(),
+                outline, look.light(), be.offsetX(), be.offsetY(), corners);
     }
 
-    /** How a letter's glyph is drawn: its packed light, its colour, and whether with the glow's dark outline. */
-    record Look(int light, int rgb, boolean outline) {
+    /**
+     * How a letter's glyph is drawn: its packed light, its colour, whether with the glow's dark outline, and whether it is
+     * lit by the world (then smoothly across its face, {@link LetterLight}) rather than drawn full bright by its glow.
+     */
+    record Look(int light, int rgb, boolean outline, boolean world) {
     }
 
     /**
@@ -69,11 +74,11 @@ public final class LetterRenderer implements BlockEntityRenderer<LetterBlockEnti
     static Look look(LetterBlockEntity be, int worldLight) {
         int rgb = be.color().getTextColor();
         int step = be.glowStep();
-        if (step <= 0) return new Look(worldLight, rgb, false);
-        if (step >= LetterGlow.TOP) return new Look(LightTexture.FULL_BRIGHT, rgb, true);
+        if (step <= 0) return new Look(worldLight, rgb, false, true);
+        if (step >= LetterGlow.TOP) return new Look(LightTexture.FULL_BRIGHT, rgb, true, false);
         float share = STEP_SHARE[Math.min(step, STEP_SHARE.length - 1)];
-        if (worldBrightness(be.getLevel(), be.getBlockPos()) >= share) return new Look(worldLight, rgb, false);
-        return new Look(LightTexture.FULL_BRIGHT, scaled(rgb, share), false);
+        if (worldBrightness(be.getLevel(), be.getBlockPos()) >= share) return new Look(worldLight, rgb, false, true);
+        return new Look(LightTexture.FULL_BRIGHT, scaled(rgb, share), false, false);
     }
 
     /**

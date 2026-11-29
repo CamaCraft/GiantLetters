@@ -70,6 +70,11 @@ public final class LetterMeshes {
     /** The font the meshes were built with; a new one (a resource reload) rebuilds them all. */
     private static FontGlyphs.Metrics builtWith;
     private static int lastDraws, lastRebuilds, lastVisibleSections;
+    /** The passes drawn; a section's corner light is checked again every {@link #CORNER_CHECK_FRAMES}th of them. */
+    private static int passes;
+    private static final int CORNER_CHECK_FRAMES = 8;
+    /** Whether the meshes were built with smooth light (the game's Smooth Lighting option): a change rebuilds them all. */
+    private static boolean builtSmooth;
 
     private LetterMeshes() {
     }
@@ -85,6 +90,8 @@ public final class LetterMeshes {
          */
         final Map<BlockPos, Long> builtLight = new HashMap<>();
         final Map<BlockPos, Boolean> builtOutline = new HashMap<>();
+        /** The smooth light of each block's face corners as built ({@link LetterLight#key}; 0 for one drawn flat). */
+        final Map<BlockPos, Integer> builtCorners = new HashMap<>();
         final Map<RenderType, VertexBuffer> buffers = new LinkedHashMap<>();
         /** What the meshes cover, in the world; empty sections have none. */
         AABB box;
@@ -164,8 +171,11 @@ public final class LetterMeshes {
         }
         if (SECTIONS.isEmpty()) return;
         FontGlyphs.Metrics metrics = FontGlyphs.get();
-        boolean newFont = metrics != builtWith;
+        boolean smooth = LetterLight.active();
+        boolean newFont = metrics != builtWith || smooth != builtSmooth;
         builtWith = metrics;
+        builtSmooth = smooth;
+        passes++;
         Vec3 cam = event.getCamera().getPosition();
         Frustum frustum = event.getFrustum();
         double reach = VIEW_DISTANCE + 14.0;   // the section's half diagonal
@@ -185,7 +195,7 @@ public final class LetterMeshes {
             if (dx * dx + dy * dy + dz * dz > reach * reach) continue;
             if (!section.dirty) {
                 if (section.box == null || !frustum.isVisible(section.box)) continue;
-                pollChanges(section, cam);
+                pollChanges(section, cam, smooth && Math.floorMod(passes + ((section.x0 ^ section.y0 ^ section.z0) >> 4), CORNER_CHECK_FRAMES) == 0);
             }
             if (section.dirty) {
                 rebuild(section, metrics, cam);
@@ -220,8 +230,12 @@ public final class LetterMeshes {
         }
     }
 
-    /** Marks the section dirty when a letter's light, or whether its glow outline shows, differs from what was built. */
-    private static void pollChanges(Section section, Vec3 cam) {
+    /**
+     * Marks the section dirty when a letter's light, or whether its glow outline shows, differs from what was built; with
+     * {@code corners}, also when the smooth light of a letter's face corners does (the blocks round it, read every few
+     * frames: their light changes with the letter's own nearly always, and nine reads a letter a frame would cost).
+     */
+    private static void pollChanges(Section section, Vec3 cam, boolean corners) {
         for (Map.Entry<BlockPos, LetterBlockEntity> e : section.letters.entrySet()) {
             LetterBlockEntity be = e.getValue();
             if (be.isRemoved()) {
@@ -245,6 +259,14 @@ public final class LetterMeshes {
                 section.dirty = true;
                 return;
             }
+            if (corners) {
+                int key = look.world() ? LetterLight.key(LetterLight.cornersNow(level, e.getKey(), LetterFrame.of(state))) : 0;
+                Integer builtKey = section.builtCorners.get(e.getKey());
+                if (builtKey == null || builtKey != key) {
+                    section.dirty = true;
+                    return;
+                }
+            }
         }
     }
 
@@ -264,6 +286,7 @@ public final class LetterMeshes {
         section.close();
         section.builtLight.clear();
         section.builtOutline.clear();
+        section.builtCorners.clear();
         section.dirty = false;
         Map<RenderType, Bounded> builders = new LinkedHashMap<>();
         MultiBufferSource source = type -> builders.computeIfAbsent(type, t -> {
@@ -286,13 +309,16 @@ public final class LetterMeshes {
             LetterRenderer.Look look = LetterRenderer.look(be, LevelRenderer.getLightColor(level, pos));
             boolean outline = look.outline() && outlineVisible(be, cam);
             int light = look.light();
+            LetterFrame frame = LetterFrame.of(state);
+            int[] corners = look.world() ? LetterLight.cornersNow(level, pos, frame) : null;
             section.builtLight.put(pos, key(look));
             section.builtOutline.put(pos, outline);
+            section.builtCorners.put(pos, LetterLight.key(corners));
             if (glyph == null) continue;
             pose.pushPose();
             pose.translate(pos.getX() - section.x0, pos.getY() - section.y0, pos.getZ() - section.z0);
-            GlyphQuads.drawTile(pose, source, metrics, glyph, tile, LetterFrame.of(state), LetterRenderer.DEPTH, look.rgb(),
-                    outline, light, be.offsetX(), be.offsetY());
+            GlyphQuads.drawTile(pose, source, metrics, glyph, tile, frame, LetterRenderer.DEPTH, look.rgb(),
+                    outline, light, be.offsetX(), be.offsetY(), corners);
             pose.popPose();
         }
         for (BlockPos pos : gone) section.letters.remove(pos);

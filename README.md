@@ -35,7 +35,8 @@ does.
   letter, right-click it with an empty hand: it moves one pixel toward the side of the face you clicked (the face is
   a 3x3 of zones like a chiseled bookshelf's slots: left, right, top, bottom, a corner for both). Sneak and right-click
   to put it back in the centre. A big letter moves as a whole, by its own pixels, up to half of its blocks each way, and
-  may reach into its neighbour's block.
+  may reach into its neighbour's block; its zones are thirds of the whole letter (since 0.1.8): on a 3x3 letter the
+  middle-left block shifts it left, the top-right block up and right, the middle block does nothing.
 - **Where they are.** Their own creative tab, Giant Letters, after Functional Blocks.
 
 ## Config
@@ -54,14 +55,18 @@ renderer uses, and is drawn as quads on the font's glyph texture with the text r
 (every resource reload makes a new one) the mod reads the glyph texture back and measures each glyph's ink and the
 whole set's line box (the capitals' tops to the descenders' bottoms). Every letter is drawn at one scale, the line
 box filling the square top to bottom, on a common baseline, centred by its own ink width. A block of a big letter
-draws only the part of the glyph on its own face, with its own light, so nothing special is needed for culling or
-chunk borders.
+draws only the part of the glyph on its own face, so nothing special is needed for culling or chunk borders. Since
+0.1.8 that part is lit smoothly (`client/LetterLight`): the light at each corner of the block's face is the mean of
+the four blocks round that corner in the letter's layer, as the game's smooth lighting lights the wall behind, and
+each vertex of the glyph takes it by where it lies on the face; both the game's packed light and Colorful Lighting's
+coloured one are read. Flat with Smooth Lighting off, or with `-Dgiantletters.smoothLight=false`.
 
 Since 0.1.5 the letters of the client's world are drawn as static meshes (`client/LetterMeshes`), not block by
 block: each chunk section's letter blocks are built once into one vertex buffer per text render type (the font
 texture, and the glow outline's polygon-offset variant), and drawn after the block entities with one draw call per
 buffer in view. A section is rebuilt only when a letter in it loads, unloads or changes (colour, character, shift,
-its place in a bigger letter), when a block's light changes, when the glow outline comes or goes with the camera's
+its place in a bigger letter), when a block's light changes (the
+blocks round each letter are read again every eighth frame for its smooth light), when the glow outline comes or goes with the camera's
 distance, or when the font set changes. Before that the block entity renderer rebuilt every block's quads every
 frame and switched render types per block, which ended vanilla's shared buffer and drew it twice a block: a dozen
 3x3 letters took about 5% of the render thread. The block entity renderer still draws letters under another mod's
