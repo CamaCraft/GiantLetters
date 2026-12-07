@@ -1,88 +1,45 @@
 # Giant Letters
 
-Letters, digits and symbols for your builds, on Forge 1.20.1. Ninety-four blocks: the capitals A to Z, the small
-letters a to z, the digits 0 to 9 and the 32 symbols of a keyboard (`! " # $ % & ' ( ) * + , - . / : ; < = > ? @ [ \ ]
-^ _ \` { | } ~`), and any other character the font draws through an anvil. Put one on a wall, a floor or a ceiling
-and it reads the way you placed it; put the same letter in a square and the square becomes one bigger letter. They
-are drawn with the game's own font, so they look like sign text and follow a font resource pack the way sign text
-does.
+Letters, digits and symbols for your builds, on Forge 1.20.1: 94 blocks (A to Z, a to z, 0 to 9 and the 32 symbols of a keyboard), and any other character the font draws through an anvil. A letter is a one-pixel plate on a wall, a floor or a ceiling; the same letter in a square becomes one bigger letter. They are drawn with the game's own font, so they look like sign text and follow a font resource pack as sign text does.
 
-**Requires:** Minecraft 1.20.1, Forge 47+, on the server and every client. No other mod. **Optional:** Colorful Lighting
-(a glowing letter's light takes its dye's colour). GPL-3.0.
+**Requires:** Minecraft 1.20.1, Forge 47+, on the server and every client. No other mod. **Optional:** Colorful Lighting (a glowing letter's light takes its dye's colour).
 
-## In the game
+## Install
 
-- **Getting letters.** Put paper in a stonecutter: every letter is there. Any letter goes back in and becomes any
-  other letter, so nothing is wasted.
-- **Any other character.** Rename a letter in an anvil to exactly one character (`é`, `ñ`, `ß`, `♥`, `→`, `日`,
-  anything a sign can show) and it becomes that character: the icon shows it and so does the placed block. Such a
-  letter joins only letters of the same character, and keeps the character as its name when broken or picked. A
-  character wider or taller than the font's line (some East Asian or symbol glyphs) is shrunk to fit its square.
-- **Placing.** A letter is a one-pixel plate against the block face you click: a wall (it stands upright facing
-  you), a floor (its top points away from you, you read it looking down) or a ceiling (its top points toward you).
-  Nothing collides with it, it can be waterlogged, and it pops off as an item when the block behind it goes.
-- **Bigger letters.** Letters of the same kind that touch along their surface join, and the group is cut into
-  squares: a 3x3 of `A` is one big A, a 9x9 a huge one, up to 32 across by default (`letters.maxLetterSize`). Two squares side by side stay two letters
-  (the two L's of a 3x3 HELLO). A letter placed while sneaking never joins, like a sneak-placed chest.
-- **Colour and glow.** A letter is white until dyed. Right-click with a dye and the whole letter takes the colour,
-  one dye however big it is. Glow ink makes it glow, one step brighter for each ink: the first glows dimly, and the
-  fourth is the full glow of sign text (full bright, with the dark outline signs get), after which it takes no more.
-  Each step gives more light, up to `letters.glowLightLevel` at the top. Sneak and right-click with an ink sac to step
-  the glow down one, keeping the colour; a plain ink sac makes the letter black and takes the glow away, as on a sign.
-  Nothing is used up when the letter already is as asked. Colour and glow are lost when a letter is broken, as a
-  sign's are. With Colorful Lighting, a glowing letter's light has its dye's colour (a white letter's stays plain).
-- **Spacing.** Letters sit centred in their block, so a word is set like a monospace font. To close a gap or nudge a
-  letter, right-click it with an empty hand: it moves one pixel toward the side of the face you clicked (the face is
-  a 3x3 of zones like a chiseled bookshelf's slots: left, right, top, bottom, a corner for both). Sneak and right-click
-  to put it back in the centre. A big letter moves as a whole, by its own pixels, up to half of its blocks each way, and
-  may reach into its neighbour's block; its zones are thirds of the whole letter (since 0.1.8): on a 3x3 letter the
-  middle-left block shifts it left, the top-right block up and right, the middle block does nothing.
-- **Where they are.** Their own creative tab, Giant Letters, after Functional Blocks.
+The jar in `mods` on both sides. The config is the world's `serverconfig/giantletters-server.toml` (synced to clients).
 
-## Config
+## Features
 
-`serverconfig/giantletters-server.toml` in the world (synced to clients):
+### Getting and placing letters
+- Paper in a stonecutter gives every letter; any letter goes back in and becomes any other. Their own creative tab, Giant Letters.
+- Rename a letter in an anvil to exactly one character (`é`, `ß`, `♥`, `→`, `日`, anything a sign can show) and it becomes that character, in the hand and on the wall; a glyph wider than the line is shrunk to its square.
+- A letter is placed against the face you click: a wall (upright, facing you), a floor (its top away from you) or a ceiling (its top toward you). Nothing collides with it, it can be waterlogged, and it pops off when the block behind it goes.
 
-| Key | Default | What |
-|---|---|---|
-| `letters.glowLightLevel` | 7 | The light a letter gives at the top glow step, 0 to 15 (0: none, as a glowing sign gives none). The steps below give a share of it, rounded up: 2, 4, 6 and 7 at the default. |
+### Bigger letters
+Letters of one character that touch join, and the group is cut into squares: a 3x3 of `A` is one big A, a 9x9 a huge one, up to `letters.maxLetterSize` across (32). Two squares side by side stay two letters. A letter placed while sneaking never joins, like a sneak-placed chest.
+
+### Colour and glow
+Right-click with a dye and the whole letter takes the colour, one dye however big it is. Glow ink makes it glow one step brighter per ink, the fourth step the full glow of sign text (full bright, with the dark outline); each step gives more light, up to `letters.glowLightLevel` (7) at the top. Sneak and right-click with an ink sac to step the glow down; a plain ink sac makes the letter black and takes the glow away. Colour and glow are lost when the letter is broken, as a sign's are. With Colorful Lighting the light has the dye's colour.
+
+### Spacing
+Letters sit centred in their block, like a monospace font. Right-click a letter with an empty hand and it moves one pixel toward the side of the face you clicked (left, right, up, down, a corner for both; the middle does nothing); sneak and right-click to centre it again. A big letter moves as a whole, up to half its blocks each way, and may reach into its neighbour's block; its click zones are thirds of the whole letter (the middle-left block of a 3x3 shifts it left).
+
+### How they are drawn
+The glyph comes from the live font the sign renderer uses and is drawn as quads on the font's texture, every letter at one scale on a common baseline, lit as smoothly as the wall it hangs on (with the game's light and Colorful Lighting's). A client draws its letters as static meshes per chunk section, rebuilt only when a letter in it changes, so a dozen big letters cost next to nothing. A letter on a Valkyrien Skies ship or in a preview is drawn by its block entity renderer under that mod's transform. Switches for a run: `-Dgiantletters.smoothLight=false`, `-Dgiantletters.batchedLetters=false`.
+
+## Configuration
+
+`serverconfig/giantletters-server.toml`:
+
+| Key | Default | What it does |
+| --- | --- | --- |
+| `letters.glowLightLevel` | 7 | The light a letter gives at the top glow step, 0 to 15 (0: none, as a glowing sign). The steps below give a share of it (2, 4, 6, 7 at the default). |
 | `letters.maxLetterSize` | 32 | The biggest square that becomes one letter, in blocks across (2 to 64). |
-
-## How it draws
-
-The letter block has no texture of its own. The glyph comes from the live default font set, the one the sign
-renderer uses, and is drawn as quads on the font's glyph texture with the text render types. Once per font set
-(every resource reload makes a new one) the mod reads the glyph texture back and measures each glyph's ink and the
-whole set's line box (the capitals' tops to the descenders' bottoms). Every letter is drawn at one scale, the line
-box filling the square top to bottom, on a common baseline, centred by its own ink width. A block of a big letter
-draws only the part of the glyph on its own face, so nothing special is needed for culling or chunk borders. Since
-0.1.8 that part is lit smoothly (`client/LetterLight`): the light at each corner of the block's face is the mean of
-the four blocks round that corner in the letter's layer, as the game's smooth lighting lights the wall behind, and
-each vertex of the glyph takes it by where it lies on the face; both the game's packed light and Colorful Lighting's
-coloured one are read. Flat with Smooth Lighting off, or with `-Dgiantletters.smoothLight=false`.
-
-Since 0.1.5 the letters of the client's world are drawn as static meshes (`client/LetterMeshes`), not block by
-block: each chunk section's letter blocks are built once into one vertex buffer per text render type (the font
-texture, and the glow outline's polygon-offset variant), and drawn after the block entities with one draw call per
-buffer in view. A section is rebuilt only when a letter in it loads, unloads or changes (colour, character, shift,
-its place in a bigger letter), when a block's light changes (the
-blocks round each letter are read again every eighth frame for its smooth light), when the glow outline comes or goes with the camera's
-distance, or when the font set changes. Before that the block entity renderer rebuilt every block's quads every
-frame and switched render types per block, which ended vanilla's shared buffer and drew it twice a block: a dozen
-3x3 letters took about 5% of the render thread. The block entity renderer still draws letters under another mod's
-transform (on a Valkyrien Skies ship, in a preview level). `-Dgiantletters.batchedLetters=false` goes back to
-drawing every letter block by block.
-
-Which blocks form one letter is computed where it is needed and cached in the block entities on the client: when a
-letter block appears or disappears, the connected region of that letter is walked once and cut into squares
-(`SquareCut`, unit-tested). The server runs the same cut when a dye is applied, to colour the whole letter.
-
-No mod dependency. Four fields and one method of the client's font classes are opened with an access transformer.
-Colorful Lighting is optional: its block light colour provider is registered by reflection
-(`client/LetterLightColors`), answering from a map the client's letter block entities keep up to date, so nothing
-is compiled against it. A renamed letter's character is measured from the font the first time it is drawn.
 
 ## Building
 
-`./gradlew build` (Java 17). `tools/generate_assets.py` writes the per-letter JSON (blockstates, item models, loot
-tables, stonecutter recipes, tags, lang) from the list in `Letters.java`; run it after changing that list.
+`./gradlew build` (Java 17, Forge 1.20.1); the jar lands in `build/libs`. `tools/generate_assets.py` writes the per-letter JSON (blockstates, item models, loot tables, stonecutter recipes, tags, lang) from the list in `Letters.java`: run it after changing that list. The square cut has unit tests (`SquareCut`). The version history is `CHANGELOG.md`; the design notes are `../GIANT_LETTERS_DESIGN.md`.
+
+## Licence
+
+GPL-3.0 (`LICENSE.txt`).
