@@ -260,7 +260,7 @@ public final class LetterMeshes {
                 return;
             }
             if (corners) {
-                int key = look.world() ? LetterLight.key(LetterLight.cornersNow(level, e.getKey(), LetterFrame.of(state))) : 0;
+                int key = look.world() ? LetterLight.key(LetterLight.fieldNow(level, e.getKey(), LetterFrame.of(state), be.offsetX(), be.offsetY())) : 0;
                 Integer builtKey = section.builtCorners.get(e.getKey());
                 if (builtKey == null || builtKey != key) {
                     section.dirty = true;
@@ -310,7 +310,7 @@ public final class LetterMeshes {
             boolean outline = look.outline() && outlineVisible(be, cam);
             int light = look.light();
             LetterFrame frame = LetterFrame.of(state);
-            int[] corners = look.world() ? LetterLight.cornersNow(level, pos, frame) : null;
+            LetterLight.Field corners = look.world() ? LetterLight.fieldNow(level, pos, frame, be.offsetX(), be.offsetY()) : null;
             section.builtLight.put(pos, key(look));
             section.builtOutline.put(pos, outline);
             section.builtCorners.put(pos, LetterLight.key(corners));

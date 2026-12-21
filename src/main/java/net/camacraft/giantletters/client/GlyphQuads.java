@@ -44,13 +44,13 @@ public final class GlyphQuads {
     }
 
     /**
-     * As above, with the glyph's light taken per vertex from the block face's four corners ({@link LetterLight#corners}:
-     * bottom-left, bottom-right, top-right, top-left along the letter's right and up; 0.1.8) where {@code corners} isn't
-     * null, so a big letter is lit as smoothly as the wall it hangs on. The glow outline stays full bright.
+     * As above, with the glyph's light taken per vertex from the smooth light of the blocks its piece lies over
+     * ({@link LetterLight#fieldNow}; 0.1.8, shifted letters 0.1.9) where {@code field} isn't null, so a big letter is lit as
+     * smoothly as the wall it hangs on. The glow outline stays full bright.
      */
     public static void drawTile(PoseStack pose, MultiBufferSource buffers, FontGlyphs.Metrics metrics, FontGlyphs.Glyph glyph,
                                 SquareCut.Tile tile, LetterFrame frame, float depth, int rgb, boolean outline, int light, int shiftX, int shiftY,
-                                int[] corners) {
+                                LetterLight.Field corners) {
         int n = tile.size();
         float sx = shiftX / 16.0F, sy = shiftY / 16.0F;
         float s = n / metrics.boxHeight();   // blocks per text unit
@@ -84,7 +84,7 @@ public final class GlyphQuads {
             for (int dx = -1; dx <= 1; dx++) {
                 for (int dy = -1; dy <= 1; dy++) {
                     if (dx == 0 && dy == 0) continue;
-                    quad(vc, matrix, frame, depth, gx0 + dx * s, gy0 - dy * s, gx1 + dx * s, gy1 - dy * s, glyph, tile, ox0, oy0, ox1, oy1, dark, LightTexture.FULL_BRIGHT, null);
+                    quad(vc, matrix, frame, depth, gx0 + dx * s, gy0 - dy * s, gx1 + dx * s, gy1 - dy * s, glyph, tile, ox0, oy0, ox1, oy1, dark, LightTexture.FULL_BRIGHT, (LetterLight.Field) null);
                 }
             }
             VertexConsumer front = buffers.getBuffer(glyph.baked.renderType(Font.DisplayMode.POLYGON_OFFSET));
@@ -109,17 +109,38 @@ public final class GlyphQuads {
      */
     private static void quad(VertexConsumer vc, Matrix4f matrix, LetterFrame frame, float depth, float gx0, float gy0, float gx1, float gy1,
                              FontGlyphs.Glyph glyph, SquareCut.Tile tile, float cx0, float cy0, float cx1, float cy1, int rgb, int light,
-                             int[] corners) {
+                             LetterLight.Field corners) {
         float x0 = Math.max(gx0, cx0), x1 = Math.min(gx1, cx1);
         float y0 = Math.max(gy0, cy0), y1 = Math.min(gy1, cy1);
         if (x0 >= x1 || y0 >= y1 || gx1 <= gx0 || gy1 <= gy0) return;
+        int r = (rgb >> 16) & 0xFF, g = (rgb >> 8) & 0xFF, b = rgb & 0xFF;
+        if (corners == null) {
+            part(vc, matrix, frame, depth, gx0, gy0, gx1, gy1, glyph, tile, x0, y0, x1, y1, r, g, b, light, null);
+            return;
+        }
+        // a shifted letter's piece reaches over a block edge (0.1.9): cut there, so each part is lit by the block it lies
+        // over and the edge is lit as the neighbouring block's piece lights it
+        float lx0 = x0 - tile.column(), lx1 = x1 - tile.column(), ly0 = y0 - tile.row(), ly1 = y1 - tile.row();
+        float sx = (float) Math.floor(lx0) + 1, sy = (float) Math.floor(ly0) + 1;
+        float splitX = sx < lx1 ? sx + tile.column() : x1, splitY = sy < ly1 ? sy + tile.row() : y1;
+        part(vc, matrix, frame, depth, gx0, gy0, gx1, gy1, glyph, tile, x0, y0, splitX, splitY, r, g, b, light, corners);
+        if (splitX < x1) part(vc, matrix, frame, depth, gx0, gy0, gx1, gy1, glyph, tile, splitX, y0, x1, splitY, r, g, b, light, corners);
+        if (splitY < y1) {
+            part(vc, matrix, frame, depth, gx0, gy0, gx1, gy1, glyph, tile, x0, splitY, splitX, y1, r, g, b, light, corners);
+            if (splitX < x1) part(vc, matrix, frame, depth, gx0, gy0, gx1, gy1, glyph, tile, splitX, splitY, x1, y1, r, g, b, light, corners);
+        }
+    }
+
+    /** One quad of the glyph ({@code x0..x1}, {@code y0..y1} in the square's space, inside the glyph quad), lit flat or by the field. */
+    private static void part(VertexConsumer vc, Matrix4f matrix, LetterFrame frame, float depth, float gx0, float gy0, float gx1, float gy1,
+                             FontGlyphs.Glyph glyph, SquareCut.Tile tile, float x0, float y0, float x1, float y1, int r, int g, int b, int light,
+                             LetterLight.Field corners) {
         float u0 = glyph.u0 + (x0 - gx0) / (gx1 - gx0) * (glyph.u1 - glyph.u0);
         float u1 = glyph.u0 + (x1 - gx0) / (gx1 - gx0) * (glyph.u1 - glyph.u0);
         // v0 is the glyph's top; y grows upward
         float v0 = glyph.v0 + (gy1 - y1) / (gy1 - gy0) * (glyph.v1 - glyph.v0);
         float v1 = glyph.v0 + (gy1 - y0) / (gy1 - gy0) * (glyph.v1 - glyph.v0);
         float lx0 = x0 - tile.column(), lx1 = x1 - tile.column(), ly0 = y0 - tile.row(), ly1 = y1 - tile.row();
-        int r = (rgb >> 16) & 0xFF, g = (rgb >> 8) & 0xFF, b = rgb & 0xFF;
         if (corners == null) {
             vertex(vc, matrix, frame.point(lx0, ly0, depth), r, g, b, u0, v1, light);
             vertex(vc, matrix, frame.point(lx1, ly0, depth), r, g, b, u1, v1, light);
@@ -127,7 +148,7 @@ public final class GlyphQuads {
             vertex(vc, matrix, frame.point(lx0, ly1, depth), r, g, b, u0, v0, light);
             return;
         }
-        // each vertex lit by where it lies on the block's face (a letter shifted into the next block holds to its edge)
+        // each vertex lit by where it lies in the letter's layer
         vertex(vc, matrix, frame.point(lx0, ly0, depth), r, g, b, u0, v1, LetterLight.at(corners, lx0, ly0));
         vertex(vc, matrix, frame.point(lx1, ly0, depth), r, g, b, u1, v1, LetterLight.at(corners, lx1, ly0));
         vertex(vc, matrix, frame.point(lx1, ly1, depth), r, g, b, u1, v0, LetterLight.at(corners, lx1, ly1));

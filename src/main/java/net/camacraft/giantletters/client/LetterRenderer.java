@@ -45,7 +45,7 @@ public final class LetterRenderer implements BlockEntityRenderer<LetterBlockEnti
         Look look = look(be, light);
         boolean outline = look.outline() && outlineVisible(be, tile.size());
         LetterFrame frame = LetterFrame.of(state);
-        int[] corners = look.world() ? LetterLight.cornersNow(be.getLevel(), be.getBlockPos(), frame) : null;
+        LetterLight.Field corners = look.world() ? LetterLight.fieldNow(be.getLevel(), be.getBlockPos(), frame, be.offsetX(), be.offsetY()) : null;
         GlyphQuads.drawTile(pose, buffers, metrics, glyph, tile, frame, DEPTH, look.rgb(),
                 outline, look.light(), be.offsetX(), be.offsetY(), corners);
     }

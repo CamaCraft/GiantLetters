@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.9 (2026-12-12)
+
+- A letter shifted along its face has no seam of light where its pieces cross a block edge. A shifted letter's pieces
+  reach into the next blocks, and each piece kept the light of its own block, held at its edge where it went past it, so
+  the light jumped where one block's piece ended and the next began (sharpest under Colorful Lighting's coloured light).
+  Each piece is now cut at the block edges it crosses and every part is lit by the block it lies over.
+- The light at a block corner of a letter is the mean of the blocks round that corner that hold light, whichever letter
+  block asks for it. A block used to count its own light in place of a solid or unlit neighbour, so two letter blocks
+  next to a solid block disagreed at their shared edge.
+
 ## 0.1.8 (2026-11-27)
 
 - Letters are lit as smoothly as the wall they hang on. Each block of a letter gave its whole piece of the glyph one
