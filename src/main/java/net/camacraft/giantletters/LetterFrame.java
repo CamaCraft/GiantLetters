@@ -19,8 +19,8 @@ import java.util.Map;
  * bottom-left, bottom-right, top-right, top-left faces the reader.
  * <p>
  * On a wall the letter stands upright facing out ({@code FACING}). On a floor or ceiling {@code FACING} is the way
- * the player who placed it was looking (vanilla's button placement stores that, not the way toward the player: the
- * first build read it the other way and every floor letter came out turned 180 degrees, the owner, 2026-10-27): a
+ * the player who placed it was looking (vanilla's button placement stores that, not the way toward the player;
+ * reading it the other way turns every floor letter 180 degrees): a
  * floor letter's top points the way they looked, away from them (they read it looking down); a ceiling letter's
  * top points back toward them (they read it with their head back, where the top of their view is behind them).
  */

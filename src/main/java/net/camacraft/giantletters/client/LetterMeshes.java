@@ -42,10 +42,10 @@ import java.util.Map;
 /**
  * The letters of this client's world, drawn as a few static meshes instead of block by block.
  * <p>
- * The block entity renderer drew every block of every letter again each frame: the glyph's clipped quads built anew
+ * A block entity renderer draws every block of every letter again each frame: the glyph's clipped quads built anew
  * (36 vertices for a glowing block), and the text render types switched per block, which ends vanilla's shared buffer
- * and draws it (two GL draws a block). A dozen 3x3 letters, a hundred blocks, took about 5% of the render thread in
- * the owner's village (profile of 2026-10-28). Now each chunk section's letter blocks are built once into one vertex
+ * and draws it (two GL draws a block). A dozen 3x3 letters, a hundred blocks, took about 5% of the render thread
+ * that way. Here each chunk section's letter blocks are built once into one vertex
  * buffer per text render type (the font texture, and the glow outline's polygon-offset variant), uploaded, and drawn
  * with a handful of draw calls a frame after the block entities. A section is rebuilt only when a letter in it loads,
  * unloads or changes (colour, character, shift, its place in a bigger letter), when a letter's light changes, when the
@@ -416,7 +416,7 @@ public final class LetterMeshes {
         }
     }
 
-    // ---- for the harness ---------------------------------------------------------------------------------------------
+    // ---- for tests ---------------------------------------------------------------------------------------------------
 
     /** Whether letters are drawn from the meshes at all. */
     public static boolean enabled() {
@@ -450,7 +450,7 @@ public final class LetterMeshes {
         return n;
     }
 
-    /** The level the meshes belong to (for the harness; null before the first letter loads). */
+    /** The level the meshes belong to (for tests; null before the first letter loads). */
     public static Level level() {
         return level;
     }

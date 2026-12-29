@@ -135,7 +135,7 @@ public final class FontGlyphs {
         return m;
     }
 
-    /** The line box's height in text units (8 for the default font), for the harness. */
+    /** The line box's height in text units (8 for the default font), for tests. */
     public static float boxHeight() {
         return get().boxHeight();
     }

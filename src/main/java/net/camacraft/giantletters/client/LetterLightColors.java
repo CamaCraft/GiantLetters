@@ -45,7 +45,7 @@ public final class LetterLightColors {
         event.enqueueWork(LetterLightColors::register);
     }
 
-    /** Whether Colorful Lighting takes the letters' colours (for the harness). */
+    /** Whether Colorful Lighting takes the letters' colors (for tests). */
     public static boolean active() {
         return active;
     }

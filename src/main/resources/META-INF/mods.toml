@@ -1,13 +1,13 @@
 modLoader="javafml"
 loaderVersion="${loader_version_range}"
 license="${mod_license}"
-issueTrackerURL="https://github.com/Camawama/giantletters/issues"
+issueTrackerURL="https://github.com/CamaCraft/GiantLetters/issues"
 
 [[mods]]
 modId="${mod_id}"
 version="${mod_version}"
 displayName="${mod_name}"
-displayURL="https://github.com/Camawama/giantletters"
+displayURL="https://github.com/CamaCraft/GiantLetters"
 authors="${mod_authors}"
 description='''${mod_description}'''
 # Both sides: the server holds the letters' colours and glow and dyes a whole letter at once, the client draws them.

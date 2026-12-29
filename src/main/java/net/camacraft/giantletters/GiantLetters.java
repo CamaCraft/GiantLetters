@@ -31,7 +31,7 @@ public final class GiantLetters {
 
     /**
      * The Giant Letters tab, among the other mods' tabs after vanilla's (no ordering of its own: ordered after
-     * Functional Blocks it sat on the creative menu's first page, the owner, 2026-10-27): A to Z, a to z, 0 to 9, the
+     * Functional Blocks it sits on the creative menu's first page): A to Z, a to z, 0 to 9, the
      * symbols; a Capital Letter A as its icon.
      */
     public static final RegistryObject<CreativeModeTab> TAB = TABS.register("letters", () -> CreativeModeTab.builder()

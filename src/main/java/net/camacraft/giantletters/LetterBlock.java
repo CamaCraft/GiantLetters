@@ -215,7 +215,7 @@ public class LetterBlock extends FaceAttachedHorizontalDirectionalBlock implemen
 
     /** Server ticks between two clicks of one player that look their whole letter up, and how many are taken at once before that spacing holds. */
     private static final int CLICK_SPACING_TICKS = 2, CLICK_BURST = 4;
-    /** {@code -Dgiantletters.clickLimit=false} takes every click, as before 0.1.6 (the pack harness clicks many times in one tick). */
+    /** {@code -Dgiantletters.clickLimit=false} takes every click, as before 0.1.6 (for tests that click many times in one tick). */
     private static final boolean CLICK_LIMIT = !"false".equals(System.getProperty("giantletters.clickLimit"));
     /** Server: the server tick each player's next such click is due by that spacing; weak, so a player who left is forgotten. */
     private static final Map<Player, Integer> CLICK_MARKS = new WeakHashMap<>();
